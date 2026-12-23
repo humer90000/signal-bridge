@@ -516,7 +516,10 @@ void Exchange()
    nextAttempt = GetTickCount64() + delay;
    if(failures == 1 || failures % 20 == 0)
      {
-      Print("SignalBridge: server unreachable, HTTP ", status, " error ", GetLastError());
+      if(status == 409)
+         Print("SignalBridge: server still holds the previous EA for this account, retrying");
+      else
+         Print("SignalBridge: server unreachable, HTTP ", status, " error ", GetLastError());
       if(failures == 3)
          Alert("SignalBridge: no connection to the server");
      }
@@ -531,8 +534,13 @@ int OnInit()
       Print("SignalBridge: set ExecutorToken and AccountId");
       return INIT_PARAMETERS_INCORRECT;
      }
-   MathSrand((int)GetTickCount64());
-   runId = Int((long)TimeLocal()) + "-" + Int(MathRand());
+   // globals survive a timeframe/symbol change. a new id there made the server think
+   // a second EA had appeared and it locked us out for 15 seconds
+   if(runId == "")
+     {
+      MathSrand((int)GetTickCount64());
+      runId = Int((long)TimeLocal()) + "-" + Int(MathRand());
+     }
    failures = 0;
    nextAttempt = 0;
    ArrayResize(watch, 0);

@@ -270,6 +270,7 @@ def test_second_executor_is_refused(world):
     body = world.executor.snapshot().replace(world.executor.instance, "intruder")
     with pytest.raises(Conflict):
         world.engine.sync(parse_snapshot(body))
+    assert world.store.one("SELECT 1 FROM events WHERE type='second_executor_rejected'")
 
 
 def test_broker_rejection_is_recorded(world):

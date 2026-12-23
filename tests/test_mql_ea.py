@@ -249,3 +249,11 @@ def test_ea_reports_algo_trading_switched_off(terminal):
     terminal.command("ALGO 1")
     terminal.tick(2)
     assert terminal.engine.gate("demo") is None
+
+
+def test_ea_timeframe_change_keeps_the_session(terminal):
+    terminal.command("ADVANCE 5000")        # new tick count, so a fresh id would differ
+    terminal.command("RESTART")            # MT5 keeps globals on a chart change
+    terminal.tick(2)
+    assert not terminal.engine.store.all(
+        "SELECT 1 FROM events WHERE type='second_executor_rejected'")

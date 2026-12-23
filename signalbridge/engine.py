@@ -253,9 +253,12 @@ class Engine:
         with self.store.tx():
             reply = self._sync(snap)
         self._flush()
+        # raise only after the commit. raising inside rolled back the event we had just written
+        if reply is None:
+            raise Conflict()
         return reply
 
-    def _sync(self, snap: Snapshot) -> str:
+    def _sync(self, snap: Snapshot) -> str | None:
         now, account_id = self.clock(), snap.account_id
         config = self.cfg.account(account_id)
         if config is None:
@@ -264,7 +267,7 @@ class Engine:
         if previous and previous[1].instance != snap.instance \
                 and now - previous[0] <= self.cfg.executor_timeout_sec:
             self.event("ERROR", account_id, "second_executor_rejected", instance=snap.instance)
-            raise Conflict()
+            return None
         self.snapshots[account_id] = (now, snap)
         if account_id in self._offline:
             self._offline.discard(account_id)
