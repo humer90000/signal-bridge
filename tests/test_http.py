@@ -232,3 +232,18 @@ def test_burst_of_alerts_is_not_dropped(server):
     for t in threads:
         t.join()
     assert codes == [200] * 120
+
+
+@pytest.mark.parametrize("answer", [b"HTTP/1.1 200 OK\r\nContent-Length: 90\r\n\r\nOK|1\n", b"HTT", b""])
+def test_simulator_survives_a_cut_reply(answer):
+    listener = socket.create_server(("127.0.0.1", 0))
+
+    def reply_badly():
+        conn, _ = listener.accept()
+        conn.recv(65536)
+        conn.sendall(answer)
+        conn.close()
+
+    threading.Thread(target=reply_badly, daemon=True).start()
+    with listener, pytest.raises(OSError):
+        http_transport(f"http://127.0.0.1:{listener.getsockname()[1]}", "x")("body")

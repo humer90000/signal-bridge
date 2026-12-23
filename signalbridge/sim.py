@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import random
@@ -220,8 +221,11 @@ def http_transport(url: str, token: str, timeout: float = 5.0) -> Callable[[str]
         request = urllib.request.Request(url.rstrip("/") + "/api/v1/sync", body.encode(),
                                          {"Authorization": "Bearer " + token,
                                           "Content-Type": "text/plain"})
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return response.read().decode()
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return response.read().decode()
+        except http.client.HTTPException as exc:    # cut off reply. not an OSError, killed the loop
+            raise OSError(f"bad reply: {type(exc).__name__}") from exc
     return send
 
 
