@@ -257,3 +257,21 @@ def test_ea_timeframe_change_keeps_the_session(terminal):
     terminal.tick(2)
     assert not terminal.engine.store.all(
         "SELECT 1 FROM events WHERE type='second_executor_rejected'")
+
+
+@pytest.mark.parametrize("damage", [
+    lambda raw: raw[:len(raw) // 3],          # power cut halfway through
+    lambda raw: b"\x00\xff garbage ||||\r\n" * 5,
+    lambda raw: raw + raw,
+    lambda raw: b"",
+])
+def test_ea_damaged_journal_does_not_duplicate_orders(terminal, damage):
+    terminal.setup()
+    terminal.tick()
+    terminal.stop()
+    journal = terminal.dir / "SignalBridge_demo.journal"
+    journal.write_bytes(damage(journal.read_bytes()))
+    terminal.offset += 20
+    terminal.start()
+    terminal.tick(4)
+    assert terminal.opened == 2 and terminal.statuses() == ["filled", "filled"]
