@@ -40,6 +40,7 @@ class Engine:
         self._to_send: list[str] = []
         self._offline: set[str] = set()
         self._notified: dict[tuple[str, str], float] = {}
+        self._refused: dict[str, float] = {}
 
     def event(self, level: str, account: str, type_: str, **data: object) -> None:
         self.store.run("INSERT INTO events(time,level,account,type,data) VALUES(?,?,?,?,?)",
@@ -266,7 +267,10 @@ class Engine:
         previous = self.snapshots.get(account_id)
         if previous and previous[1].instance != snap.instance \
                 and now - previous[0] <= self.cfg.executor_timeout_sec:
-            self.event("ERROR", account_id, "second_executor_rejected", instance=snap.instance)
+            # it polls every second. one row a minute is plenty, the soak run wrote 2500 of them
+            if now - self._refused.get(account_id, 0) >= NOTIFY_EVERY_SEC:
+                self._refused[account_id] = now
+                self.event("ERROR", account_id, "second_executor_rejected", instance=snap.instance)
             return None
         self.snapshots[account_id] = (now, snap)
         if account_id in self._offline:

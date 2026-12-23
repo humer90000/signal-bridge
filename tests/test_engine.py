@@ -270,7 +270,12 @@ def test_second_executor_is_refused(world):
     body = world.executor.snapshot().replace(world.executor.instance, "intruder")
     with pytest.raises(Conflict):
         world.engine.sync(parse_snapshot(body))
-    assert world.store.one("SELECT 1 FROM events WHERE type='second_executor_rejected'")
+    for _ in range(50):
+        world.clock.now += 0.1
+        with pytest.raises(Conflict):
+            world.engine.sync(parse_snapshot(body))
+    rows = world.store.all("SELECT * FROM events WHERE type='second_executor_rejected'")
+    assert len(rows) == 1     # not one per poll
 
 
 def test_broker_rejection_is_recorded(world):
