@@ -3,7 +3,8 @@
 TradingView alerts -> your own rules and risk limits -> MetaTrader 5.
 
 **Work in progress.** This is an early pilot (0.1). The server and the simulator work and have tests,
-but the EA has **not been compiled in MetaEditor or run on a real broker yet**. Don't put real money on it.
+and the EA compiles in
+MetaEditor, but it has **not traded on a broker yet, not even demo**. Don't put real money on it.
 
 The idea: combine signals from several indicators (closed ones too) and don't do anything silly
 when the connection drops.

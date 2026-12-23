@@ -19,7 +19,7 @@ MT5 api (skipped on Windows or without g++).
 
 ## Still to do
 
-* compile in MetaEditor and run on a demo account
+* run the EA on a demo account (it compiles in MetaEditor with 0 errors, 0 warnings)
 * real broker symbol specs (spread betting gold especially)
 * compile the Pine adapter, test real alerts from the indicators
 * try it on a real Windows VPS (tests already pass on Windows in CI)
