@@ -126,7 +126,7 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 authorised = True
                 signal = parse_signal(data)
-            except (json.JSONDecodeError, BadSignal, RecursionError) as exc:
+            except (ValueError, RecursionError) as exc:   # json, BadSignal, lone surrogates
                 if authorised:     # anonymous traffic must not be able to fill the database
                     engine.event("WARNING", "", "bad_webhook", error=str(exc)[:200])
                 self._send(400, {"error": str(exc)[:200]})
@@ -173,6 +173,8 @@ class Handler(BaseHTTPRequestHandler):
 
 class BridgeServer(ThreadingHTTPServer):
     daemon_threads = True
+    # default backlog is 5. a burst of 50 alerts lost a quarter of them to connection reset
+    request_queue_size = 256
     # windows lets two servers grab the same port if this is on (!)
     allow_reuse_address = sys.platform != "win32"
 

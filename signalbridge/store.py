@@ -45,10 +45,13 @@ class Store:
             self.db.execute("BEGIN IMMEDIATE")
             try:
                 yield
+                self.db.execute("COMMIT")
             except BaseException:
-                self.db.execute("ROLLBACK")
+                # a failed commit can leave the transaction open, and then nothing is ever saved again.
+                # sqlite may also have rolled back by itself, hence the check
+                if self.db.in_transaction:
+                    self.db.execute("ROLLBACK")
                 raise
-            self.db.execute("COMMIT")
 
     def run(self, sql: str, *args: Any) -> int:
         with self.lock:

@@ -78,6 +78,13 @@ def _f(text: str) -> float:
     return value
 
 
+def _i(text: str) -> int:
+    value = int(text)
+    if not -2**63 <= value < 2**63:      # has to fit in sqlite
+        raise ValueError("integer out of range")
+    return value
+
+
 def _side(text: str) -> str:
     if text not in ("buy", "sell"):
         raise ValueError("bad side")
@@ -115,17 +122,17 @@ def parse_snapshot(body: str) -> Snapshot:
                                   _bool(p[6]), _bool(p[7]), _bool(p[8]))
             elif kind == "S":
                 v = [_f(x) for x in p[2:11]]
-                specs[p[1]] = Spec(p[1], v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], int(p[11]))
+                specs[p[1]] = Spec(p[1], v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], _i(p[11]))
             elif kind == "P":
-                positions.append(Position(int(p[1]), p[2], _side(p[3]), _f(p[4]), _f(p[5]),
+                positions.append(Position(_i(p[1]), p[2], _side(p[3]), _f(p[4]), _f(p[5]),
                                           _f(p[6]), _f(p[7]), p[8]))
             elif kind == "D":
-                deals.append(Deal(int(p[1]), int(p[2]), p[3], _f(p[4]), _f(p[5]), _f(p[6]),
+                deals.append(Deal(_i(p[1]), _i(p[2]), p[3], _f(p[4]), _f(p[5]), _f(p[6]),
                                   _f(p[7]), _f(p[8]), _f(p[9])))
             elif kind == "R":
                 if p[2] not in ("DONE", "FAILED", "EXPIRED", "UNKNOWN"):
                     raise ProtocolError("bad result status")
-                results.append(Result(p[1], p[2], int(p[3]), _f(p[4]), _f(p[5]), int(p[6]), p[7][:120]))
+                results.append(Result(p[1], p[2], _i(p[3]), _f(p[4]), _f(p[5]), _i(p[6]), p[7][:120]))
     except ProtocolError:
         raise
     except (ValueError, IndexError) as exc:

@@ -34,16 +34,16 @@ def _timeframe(value: object) -> int:
     special = {"D": 1440, "1D": 1440, "W": 10080, "1W": 10080}
     if text in special:
         return special[text]
-    if not text.isdigit() or int(text) < 1:
+    if len(text) > 6 or not text.isdecimal() or int(text) < 1:
         raise BadSignal("bad timeframe")
     return int(text)
 
 
 def _time(value: object) -> float:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
-        number = float(value)
-        if not math.isfinite(number) or number <= 0:
+        if not 0 < value < 1e14:     # also catches nan and silly big ints
             raise BadSignal("bad bar_time")
+        number = float(value)
         return number / 1000 if number > 1e11 else number
     try:
         parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
@@ -59,7 +59,7 @@ def _price(value: object, name: str) -> float | None:
         return None
     try:
         number = float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         raise BadSignal(f"bad {name}") from exc
     if not math.isfinite(number) or number <= 0:
         raise BadSignal(f"bad {name}")
@@ -71,7 +71,7 @@ def _word(data: dict, name: str, default: str | None = None) -> str:
     if not isinstance(value, (str, int)) or isinstance(value, bool):
         raise BadSignal(f"missing or bad field '{name}'")
     text = str(value).strip()
-    if len(text) > 64 or (not text and default is None):
+    if len(text) > 64 or not text.isprintable() or (not text and default is None):
         raise BadSignal(f"missing or bad field '{name}'")
     return text
 

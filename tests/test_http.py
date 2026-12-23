@@ -22,6 +22,7 @@ from signalbridge.store import Store
 
 ROOT = Path(__file__).parents[1]
 OPEN_ALL_DAY = {"strategy": {"weekdays": [0, 1, 2, 3, 4, 5, 6]}}
+ALERT = {"source": "lux", "symbol": "XAUUSD", "action": "buy", "timeframe": 1, "bar_time": 1700000000}
 
 
 def call(url, data=None, token=None, headers=None):
@@ -196,3 +197,38 @@ def test_socket_is_reused_between_polls(server):
     third.read()
     assert third.getheader("Connection") == "close"
     conn.close()
+
+
+@pytest.mark.parametrize("body", [
+    '{"secret": "\\ud800"}',
+    {**ALERT, "class": "\ud800"},
+    {**ALERT, "source": "a\nb"},
+    {**ALERT, "timeframe": "9" * 5000},
+    {**ALERT, "bar_time": 10 ** 400},
+    {**ALERT, "price": 10 ** 400},
+    '{"price": ' + "9" * 6000 + "}",
+])
+def test_junk_alert_is_a_400(server, body):
+    url, _ = server
+    if isinstance(body, dict):
+        body = json.dumps({"secret": SECRETS["webhook_secret"], **body})
+    assert call(url + "/webhook", body.encode())[0] == 400
+
+
+def test_burst_of_alerts_is_not_dropped(server):
+    url, _ = server
+    body = json.dumps({"secret": SECRETS["webhook_secret"], **ALERT}).encode()
+    codes: list[object] = []
+
+    def post():
+        try:
+            codes.append(call(url + "/webhook", body)[0])
+        except OSError as exc:
+            codes.append(type(exc).__name__)
+
+    threads = [threading.Thread(target=post) for _ in range(120)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert codes == [200] * 120

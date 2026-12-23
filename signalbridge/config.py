@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import math
 import os
 from dataclasses import dataclass, field, fields
 from pathlib import Path
@@ -124,6 +123,7 @@ def _build(cls: type, data: Any, path: str) -> Any:
             ok = isinstance(value, bool)
         elif isinstance(current, (int, float)):
             ok = isinstance(value, (int, float)) and not isinstance(value, bool)
+            ok = ok and -1e12 <= value <= 1e12     # also throws out nan, inf and silly big ints
             if ok and isinstance(current, int):
                 ok = float(value).is_integer()
                 value = int(value) if ok else value
@@ -135,8 +135,6 @@ def _build(cls: type, data: Any, path: str) -> Any:
             ok = isinstance(value, list)
         else:
             ok = isinstance(value, dict)
-        if ok and isinstance(value, float) and not math.isfinite(value):
-            ok = False
         if not ok:
             raise ConfigError(f"{path}.{key}: wrong type {type(value).__name__}")
         kwargs[key] = value
@@ -154,6 +152,9 @@ def parse(data: dict, base_dir: Path = Path(".")) -> Config:
     cfg.risk = _build(Risk, data.get("risk", {}), "risk")
     cfg.news = _build(News, data.get("news", {}), "news")
     cfg.notify = _build(Notify, data.get("notify", {}), "notify")
+    for name in ("accounts", "strategies"):
+        if not isinstance(data.get(name, []), list):
+            raise ConfigError(f"{name}: expected a list")
     cfg.accounts = [_build(Account, a, f"accounts[{i}]") for i, a in enumerate(data.get("accounts", []))]
     for name in ("command_ttl_sec", "executor_timeout_sec"):
         value = data.get(name, getattr(cfg, name))
@@ -185,7 +186,26 @@ def session_bounds(text: str) -> tuple[int, int]:
     return _hhmm(start), _hhmm(end)
 
 
+def _name(value: object) -> bool:
+    # these end up in the line protocol and the db, so no separators or junk
+    return isinstance(value, str) and value.isprintable() and 0 < len(value) <= 64 and "|" not in value
+
+
+def _check_types(cfg: Config) -> None:
+    for i, a in enumerate(cfg.accounts):
+        if not _name(a.id) or not all(_name(k) and _name(v) for k, v in a.symbols.items()):
+            raise ConfigError(f"accounts[{i}]: id and symbols must be plain text")
+    for i, s in enumerate(cfg.strategies):
+        ok = (_name(s.name) and _name(s.symbol)
+              and all(_name(q.source) and all(_name(str(c)) for c in q.classes) for q in s.required)
+              and all(type(d) is int and 0 <= d <= 6 for d in s.weekdays)
+              and all(isinstance(x, str) for x in s.sessions))
+        if not ok:
+            raise ConfigError(f"strategies[{i}]: bad name, symbol, source, weekdays or sessions")
+
+
 def validate(cfg: Config) -> None:
+    _check_types(cfg)
     errors: list[str] = []
     secrets = [cfg.server.webhook_secret, cfg.server.executor_token, cfg.server.admin_token]
     if any(len(s) < 16 or s.startswith("CHANGE_ME") for s in secrets):
