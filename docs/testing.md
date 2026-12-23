@@ -16,11 +16,35 @@ MT5 api (skipped on Windows or without g++).
 * Windows: no timezone data, and two servers could share a port
 * junk requests without the secret were written to the db
 * status page columns unreadable
+* MT5 reuses its socket, the server spoke HTTP/1.0 and every second poll failed
+* chart timeframe change locked the EA out for 15 seconds
+* a burst of alerts was partly dropped (listen backlog of 5)
+* some junk alerts, snapshots and config values ended in a traceback instead of an error
+* server clock set back could let an old order through
+* a second EA on the same account wrote an event row every second
+
+## Stress runs
+
+Done by hand with throwaway scripts, not part of the test suite. Real server process, simulated
+broker and EA.
+
+* 3 accounts behind a proxy that drops, cuts, delays and repeats requests, server killed with
+  `kill -9` every 5-20 seconds, EA crashing and losing its journal. No order placed twice, db matched
+  the broker at the end.
+* the compiled EA in 2500 random runs with damaged journal files, same checks
+* 1000 alerts at once, 600 stalled connections, disk full, random bytes on every input
+
+The stalled connections each hold a thread until they time out (65s), there is no cap. Keep the
+port behind a proxy if it faces the internet.
+
+## On MT5
+
+MetaQuotes demo account, XAUUSD: orders filled with stops, flatten, emergency stop, server restart
+with open positions.
 
 ## Still to do
 
-* run the EA on a demo account (it compiles in MetaEditor with 0 errors, 0 warnings)
 * real broker symbol specs (spread betting gold especially)
 * compile the Pine adapter, test real alerts from the indicators
 * try it on a real Windows VPS (tests already pass on Windows in CI)
-* long soak test, load test
+* breakeven on a live chart, run it for several days
