@@ -1,0 +1,37 @@
+//@version=5
+// reads plots from another indicator (closed ones too) and sends alerts to the bridge
+// note: only number plots can be picked, not arrows or labels
+indicator("SignalBridge adapter", overlay = true)
+
+enabled = input.bool(false, "Enabled (turn on AFTER choosing both sources)")
+secret  = input.string("", "Webhook secret")
+srcName = input.string("swift", "Source name (as in config.json)")
+cls     = input.string("", "Signal class (optional)")
+symName = input.string("XAUUSD", "Symbol (as in config.json)")
+kind    = input.string("entry", "Kind", options = ["entry", "bias"])
+buySrc  = input.source(close, "BUY plot")
+sellSrc = input.source(close, "SELL plot")
+atrLen  = input.int(14, "Stop: ATR length", minval = 1)
+atrMult = input.float(1.5, "Stop: ATR multiplier", minval = 0.1)
+
+fired(src) => not na(src) and src != 0 and src != close
+rawBuy  = enabled and fired(buySrc)
+rawSell = enabled and fired(sellSrc)
+buy  = rawBuy and not rawSell
+sell = rawSell and not rawBuy
+
+atr = ta.atr(atrLen)
+message(action, stop) =>
+    '{"secret":"' + secret + '","source":"' + srcName + '","class":"' + cls + '","kind":"' + kind +
+     '","symbol":"' + symName + '","action":"' + action + '","timeframe":"' + timeframe.period +
+     '","bar_time":' + str.tostring(time) + ',"price":' + str.tostring(close, format.mintick) +
+     ',"sl":' + str.tostring(stop, format.mintick) + '}'
+
+// closed candles only
+if barstate.isconfirmed and buy
+    alert(message("buy", low - atr * atrMult), alert.freq_once_per_bar_close)
+if barstate.isconfirmed and sell
+    alert(message("sell", high + atr * atrMult), alert.freq_once_per_bar_close)
+
+plotshape(buy, "BUY", shape.triangleup, location.belowbar, color.green)
+plotshape(sell, "SELL", shape.triangledown, location.abovebar, color.red)
