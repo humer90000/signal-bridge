@@ -22,5 +22,5 @@ MT5 api (skipped on Windows or without g++).
 * compile in MetaEditor and run on a demo account
 * real broker symbol specs (spread betting gold especially)
 * compile the Pine adapter, test real alerts from the indicators
-* run on Windows
+* try it on a real Windows VPS (tests already pass on Windows in CI)
 * long soak test, load test
