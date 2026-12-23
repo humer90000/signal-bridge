@@ -29,7 +29,11 @@ class Handler(BaseHTTPRequestHandler):
     server: BridgeServer
     server_version = "SignalBridge/" + __version__
     sys_version = ""
-    timeout = 10                      # drops stalled clients
+    # was HTTP/1.0 (the default). mt5 keeps the socket and reuses it, so every second
+    # poll died with 1003 / 5203 on a real terminal. keep-alive fixes it
+    protocol_version = "HTTP/1.1"
+    # timeout = 10
+    timeout = 65                      # drops stalled clients, longer than the EA max backoff
 
     def log_message(self, format: str, *args: object) -> None:
         log.debug(format, *args)
@@ -42,6 +46,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
+        if code >= 400:      # body may be unread, don't reuse this socket
+            self.send_header("Connection", "close")
         self.end_headers()
         self.wfile.write(data)
 

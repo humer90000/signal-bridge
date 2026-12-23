@@ -1,4 +1,5 @@
 # these use real sockets and a real server process
+import http.client
 import json
 import os
 import socket
@@ -174,3 +175,24 @@ def test_hard_kill_of_the_real_server_process(tmp_path):
     finally:
         process.kill()
         process.wait()
+
+
+def test_socket_is_reused_between_polls(server):
+    # mt5 reuses the connection, a server that closes it breaks every other poll
+    url, _ = server
+    conn = http.client.HTTPConnection("127.0.0.1", int(url.rsplit(":", 1)[1]), timeout=5)
+    conn.request("GET", "/")
+    first = conn.getresponse()
+    first.read()
+    sock = conn.sock
+    assert first.version == 11 and sock is not None
+    conn.request("GET", "/")
+    second = conn.getresponse()
+    second.read()
+    assert second.status == 200 and conn.sock is sock
+    # after an error we hang up, the body might not have been read
+    conn.request("POST", "/nope", b"abc")
+    third = conn.getresponse()
+    third.read()
+    assert third.getheader("Connection") == "close"
+    conn.close()
