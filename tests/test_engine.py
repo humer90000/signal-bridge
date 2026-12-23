@@ -441,3 +441,11 @@ def test_position_held_for_months_is_still_reconciled(world):
         world.broker.close(ticket)
     world.cycle(3)
     assert world.statuses() == ["closed", "closed"]
+
+
+def test_server_clock_stepping_back_does_not_revive_an_order(world):
+    world.setup()
+    world.clock.now -= 3600      # windows time sync, or someone fixing the clock
+    world.cycle(3)
+    assert world.broker.opened == 0
+    assert all(o["status"] in ("expired", "cancelled") for o in world.orders())

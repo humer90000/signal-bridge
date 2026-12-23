@@ -449,7 +449,8 @@ class Engine:
         rows = self.store.all("SELECT * FROM orders WHERE account=? AND status IN"
                               " ('pending','sent','unknown') ORDER BY created, id", account_id)
         for row in rows:
-            expired = now >= row["expires"]
+            # created in the future means the server clock was stepped back. age unknown, don't send it
+            expired = now >= row["expires"] or now < row["created"] - rules.FUTURE_TOLERANCE_SEC
             if row["status"] == "pending":
                 # EA never saw it, safe to drop
                 cancel = "expired" if expired else None
@@ -463,7 +464,7 @@ class Engine:
                     continue
                 self.store.run("UPDATE orders SET status='sent', updated=? WHERE id=?", now, row["id"])
             # keep re-sending until the EA answers. ttl 0 means "just tell me what happened"
-            ttl = max(0, int((row["expires"] - now) * 1000))
+            ttl = 0 if expired else int((row["expires"] - now) * 1000)
             if row["type"] == "OPEN":
                 if self.store.get("halted"):
                     ttl = 0
