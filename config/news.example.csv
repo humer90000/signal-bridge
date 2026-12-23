@@ -1,0 +1,2 @@
+# ISO-8601 time with timezone,impact,title. Copy to config/news.csv and refresh weekly.
+2027-01-08T13:30:00+00:00,high,US Non-Farm Payrolls (example - verify the date)

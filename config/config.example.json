@@ -1,0 +1,54 @@
+{
+  "_comment": "Copy to config/config.json. Replace every CHANGE_ME (python -c \"import secrets;print(secrets.token_urlsafe(32))\").",
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8080,
+    "webhook_secret": "CHANGE_ME",
+    "executor_token": "CHANGE_ME",
+    "admin_token": "CHANGE_ME",
+    "database": "signalbridge.db"
+  },
+  "accounts": [
+    {"id": "demo", "symbols": {"XAUUSD": "XAUUSD_SB"}}
+  ],
+  "strategies": [
+    {
+      "name": "gold-m1",
+      "symbol": "XAUUSD",
+      "timeframe": 1,
+      "required": [
+        {"source": "luxalgo", "classes": ["3", "4"]},
+        {"source": "swift"}
+      ],
+      "window_bars": 3,
+      "max_signal_age_sec": 30,
+      "htf_timeframe": 15,
+      "htf_valid_bars": 2,
+      "allow_long": true,
+      "allow_short": true,
+      "timezone": "Europe/London",
+      "sessions": ["08:00-17:00"],
+      "weekdays": [0, 1, 2, 3, 4],
+      "blocked_zones": [],
+      "cooldown_sec": 60
+    }
+  ],
+  "risk": {
+    "risk_percent": 1.0,
+    "max_open_risk_percent": 2.0,
+    "daily_loss_percent": 3.0,
+    "flatten_on_daily_loss": false,
+    "max_margin_percent": 30,
+    "max_positions": 5,
+    "targets_r": [1.0, 2.0],
+    "stop_mode": "signal",
+    "max_spread": 0.6,
+    "max_deviation": 0,
+    "breakeven_at_r": 1.0,
+    "trailing_distance": 0
+  },
+  "news": {"file": "news.csv", "before_min": 15, "after_min": 15, "max_file_age_hours": 168},
+  "notify": {"telegram_token": "", "telegram_chat_id": "", "webhook_url": ""},
+  "command_ttl_sec": 20,
+  "executor_timeout_sec": 15
+}

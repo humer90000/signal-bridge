@@ -1,0 +1,2 @@
+# Runtime uses the Python standard library only. Windows has no time zone database:
+tzdata; sys_platform == "win32"

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SignalBridge</title>
+<style>
+:root{color-scheme:light dark}
+body{font:14px/1.45 system-ui,sans-serif;margin:0 auto;max-width:1100px;padding:16px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #8884;padding:4px 6px;text-align:left;vertical-align:top;white-space:nowrap}
+td.wide{white-space:normal;overflow-wrap:anywhere;min-width:320px}
+.scroll{overflow-x:auto}button,input{font:inherit;padding:6px 10px;margin:2px}
+#flatten{background:#b3261e;color:#fff;border:0;border-radius:4px}
+.bad{color:#d33}.ok{color:#2a8}
+</style>
+</head>
+<body>
+<h1>SignalBridge</h1>
+<p><input id="token" type="password" placeholder="admin token" autocomplete="off">
+<button id="connect">Connect</button>
+<button id="stop">Stop new entries</button>
+<button id="flatten">Emergency: close all</button>
+<button id="resume">Resume</button></p>
+<p id="state">Not connected</p>
+<h2>Accounts</h2><div class="scroll"><table id="accounts"></table></div>
+<h2>Orders</h2><div class="scroll"><table id="orders"></table></div>
+<h2>Events</h2><div class="scroll"><table id="events"></table></div>
+<script>
+const $ = id => document.getElementById(id);
+let token = "";
+const headers = () => ({Authorization: "Bearer " + token});
+function table(el, cols, rows) {
+  el.textContent = "";
+  const add = (values, tag) => {
+    const tr = el.insertRow();
+    values.forEach((v, i) => {
+      const c = document.createElement(tag);
+      c.textContent = typeof v === "number" ? +v.toFixed(5) : v ?? "";
+      if (tag === "td" && ["positions", "data", "message"].includes(cols[i])) c.className = "wide";
+      tr.appendChild(c);
+    });
+  };
+  add(cols, "th");
+  rows.forEach(r => add(cols.map(c => typeof r[c] === "object" && r[c] ? JSON.stringify(r[c]) : r[c]), "td"));
+}
+async function refresh() {
+  if (!token) return;
+  try {
+    const res = await fetch("api/v1/status", {headers: headers()});
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const s = await res.json();
+    $("state").textContent = s.halted ? "EMERGENCY STOP ACTIVE" : "Running";
+    $("state").className = s.halted ? "bad" : "ok";
+    table($("accounts"), ["id","block","last_seen_sec","equity","currency","positions"], s.accounts);
+    table($("orders"), ["id","account","type","side","volume","sl","tp","status","fill_price","slippage","spread","message"], s.orders);
+    table($("events"), ["time","level","account","type","data"],
+      s.events.map(e => ({...e, time: new Date(e.time * 1000).toLocaleString()})));
+  } catch (e) { $("state").textContent = "Server unreachable: " + e.message; $("state").className = "bad"; }
+}
+async function admin(action) {
+  if (!token || !confirm(action + "?")) return;
+  const res = await fetch("api/v1/admin/" + action, {method: "POST", headers: headers()});
+  if (!res.ok) alert("Failed: HTTP " + res.status);
+  refresh();
+}
+$("connect").onclick = () => { token = $("token").value.trim(); refresh(); };
+for (const a of ["stop","flatten","resume"]) $(a).onclick = () => admin(a);
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
