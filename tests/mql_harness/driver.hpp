@@ -12,6 +12,7 @@ int main(int argc, char **argv) {
     else if (command == "FAULT") std::cin >> broker.fault;
     else if (command == "CONNECTED") std::cin >> broker.connected;
     else if (command == "ADVANCE") { long long ms; std::cin >> ms; clockOffsetMs += ms; }
+    else if (command == "ALGO") std::cin >> broker.algoAllowed;
     else if (command == "EMERGENCY") EmergencyStop = true;
     else if (command == "RESTART") { OnDeinit(0); OnInit(); }
     else if (command == "QUIT") break;

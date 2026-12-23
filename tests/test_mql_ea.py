@@ -239,3 +239,13 @@ def test_ea_lost_journal_does_not_duplicate_orders(terminal):
     terminal.start()
     terminal.tick(4)
     assert terminal.opened == 2 and terminal.statuses() == ["filled", "filled"]
+
+
+def test_ea_reports_algo_trading_switched_off(terminal):
+    terminal.command("ALGO 0")
+    terminal.tick(2)
+    assert terminal.engine.gate("demo") == "trading_not_allowed"
+    assert terminal.setup()["status"] == "rejected"
+    terminal.command("ALGO 1")
+    terminal.tick(2)
+    assert terminal.engine.gate("demo") is None

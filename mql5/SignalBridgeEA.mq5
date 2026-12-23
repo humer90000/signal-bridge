@@ -37,6 +37,7 @@ string runId = "";
 int    failures = 0;
 ulong  nextAttempt = 0;
 ulong  requestStarted = 0;
+string tradeBlock = "";     // last reported reason, so the log is not spammed
 
 string Clean(string text)
   {
@@ -181,15 +182,30 @@ void AddLine(string &body, int &lines, string line)
    lines++;
   }
 
+// the server only gets yes/no, print the actual switch here
+string TradeBlockReason()
+  {
+   if(!TerminalInfoInteger(TERMINAL_TRADE_ALLOWED))  return "Algo Trading button is off";
+   if(!MQLInfoInteger(MQL_TRADE_ALLOWED))            return "Allow Algo Trading is unchecked in the EA settings (F7)";
+   if(!AccountInfoInteger(ACCOUNT_TRADE_ALLOWED))    return "trading is disabled for this account (investor password?)";
+   if(!AccountInfoInteger(ACCOUNT_TRADE_EXPERT))     return "broker does not allow expert advisors";
+   if(EmergencyStop)                                 return "EmergencyStop input is on";
+   return "";
+  }
+
 string BuildSnapshot()
   {
    string body = "";
    int lines = 0;
    AddLine(body, lines, "H|" + AccountId + "|" + runId);
    bool connected = (bool)TerminalInfoInteger(TERMINAL_CONNECTED);
-   bool allowed = (bool)TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) && (bool)MQLInfoInteger(MQL_TRADE_ALLOWED) &&
-                  (bool)AccountInfoInteger(ACCOUNT_TRADE_ALLOWED) && (bool)AccountInfoInteger(ACCOUNT_TRADE_EXPERT) &&
-                  !EmergencyStop;
+   string why = TradeBlockReason();
+   bool allowed = why == "";
+   if(why != tradeBlock)
+     {
+      Print("SignalBridge: ", allowed ? "trading allowed" : "trading not allowed, " + why);
+      tradeBlock = why;
+     }
    bool hedging = AccountInfoInteger(ACCOUNT_MARGIN_MODE) == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING;
    AddLine(body, lines, "A|" + Num(AccountInfoDouble(ACCOUNT_EQUITY)) + "|" + Num(AccountInfoDouble(ACCOUNT_BALANCE)) + "|" +
            Num(AccountInfoDouble(ACCOUNT_MARGIN_FREE)) + "|" + Num(AccountInfoDouble(ACCOUNT_MARGIN)) + "|" +

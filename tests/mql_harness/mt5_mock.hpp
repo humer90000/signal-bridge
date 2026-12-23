@@ -53,7 +53,7 @@ struct Deal { ulong id, position; int entry; double price, volume, profit; long 
 struct Broker {
   std::string dir, symbol = "XAUUSD";
   double bid = 2649.9, spread = 0.2, balance = 10000;
-  bool connected = true, hedging = true;
+  bool connected = true, hedging = true, algoAllowed = true;
   std::vector<Pos> positions; std::vector<Deal> deals;
   ulong next = 1000; int opened = 0;
   std::string fault;
@@ -111,7 +111,7 @@ inline long long clockOffsetMs = 0;
 inline const Pos *selected = nullptr;
 
 inline long long TerminalInfoInteger(int what) { return what == TERMINAL_CONNECTED ? broker.connected : 1; }
-inline long long MQLInfoInteger(int) { return 1; }
+inline long long MQLInfoInteger(int) { return broker.algoAllowed; }
 inline long long AccountInfoInteger(int what) {
   if (what == ACCOUNT_MARGIN_MODE) return broker.hedging ? ACCOUNT_MARGIN_MODE_RETAIL_HEDGING : ACCOUNT_MARGIN_MODE_RETAIL_NETTING;
   return 1;
