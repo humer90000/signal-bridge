@@ -1,7 +1,7 @@
 // SignalBridge EA
 // asks the server what to do, does it once, reports back
 #property copyright "humer90000"
-#property version   "0.10"
+#property version   "1.00"
 #property strict
 
 input string ServerUrl        = "http://127.0.0.1:8080"; // must be allowed in Tools > Options > Expert Advisors
