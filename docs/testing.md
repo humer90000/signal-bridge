@@ -52,9 +52,19 @@ and compares it with the same rules written in Python. By hand it was also run o
 stocks, daily candles 2013-2018: same 553 signals both ways, nothing moved in 1484 runs on shortened
 history.
 
+## Behind a real domain
+
+Server on Ubuntu 24.04 behind nginx and Cloudflare, simulated EA talking to it over https:
+bad secret / junk / huge body refused, status page not reachable, 60 repeats of one alert gave no
+extra orders, 200 parallel alerts all answered (slowest 0.11s), kill -9 came back with nothing
+executed twice, stop button blocks a new signal, daily stock alert in the indicator's format filled.
+
+Found there: Cloudflare answers 403 to the default Python-urllib user agent, so `send` and
+`simulate` did not work through it. Fixed.
+
 ## Still to do
 
-* watch the indicator on a live candle, send a real webhook alert from TradingView
+* send a real webhook alert from TradingView
 * real broker symbol specs (spread betting gold especially)
 * compile the Pine adapter, test real alerts from the indicators
 * try it on a real Windows VPS (tests already pass on Windows in CI)

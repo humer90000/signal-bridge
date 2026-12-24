@@ -47,8 +47,18 @@ Think about timing: a daily candle closes when the stock market closes, so many 
 the order right then. For real use this probably wants "enter at the next open", which the bridge
 does not do yet. It was also only tried with one symbol at a time, not a hundred.
 
+## Checked in TradingView
+
+Bars and decisions were written out with Pine Logs and compared with the python version of the rules:
+
+* AAPL, TSLA, NFLX daily, 1499 candles each, 32 signals after warm-up, no differences
+* BTCUSDT 1m, 34 signals, no differences. Equal lows/highs: allowed on the left side of a pivot,
+  not on the right (that is the only variant that matches)
+* 52 candles watched live, one signal among them. After reloading the history every candle said
+  the same as it did at its close
+
 ## Not checked
 
-* in TradingView it was only compiled and looked at on AAPL, TSLA and NFLX daily. No live candle close
-  watched yet and no alert sent from there (webhooks need a paid plan)
+* no alert has been sent from TradingView itself (webhooks need a paid plan)
+* live candles were only watched on a 1 minute crypto chart, not on a daily stock close
 * no claim that it makes money, it was not backtested for profit

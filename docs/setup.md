@@ -28,6 +28,10 @@ With Caddy, exposing only what has to be public:
 
 Open the status page over RDP, a VPN or an SSH tunnel.
 
+The server can also live on a Linux box away from MT5 (behind nginx for example). Then the EA gets
+the https address in `ServerUrl`, the same address goes into the WebRequest list, and only
+`/webhook`, `/health` and `/api/v1/sync` need to be public.
+
 ## MT5
 
 1. Copy `mql5/SignalBridgeEA.mq5` into `MQL5/Experts` (File > Open Data Folder) and compile with F7.
