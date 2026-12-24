@@ -1,0 +1,127 @@
+//@version=6
+// RSI + OBV divergence, both on the same swing. made for daily charts (Nasdaq-100 stocks)
+//
+// bullish: price makes a lower low, RSI and OBV both make a higher low
+// bearish: price makes a higher high, RSI and OBV both make a lower high
+//
+// a swing is only known "right bars" after it happened, so the signal comes late by that much.
+// nothing is drawn or alerted before the confirming candle has closed, and it never moves afterwards
+indicator("RSI + OBV divergence", shorttitle = "RSI/OBV div", overlay = true, max_lines_count = 200, max_labels_count = 200)
+
+grpSwing = "Swings"
+rsiLen = input.int(14, "RSI length", minval = 2, group = grpSwing)
+left   = input.int(5, "Pivot bars to the left", minval = 1, maxval = 50, group = grpSwing)
+right  = input.int(3, "Pivot bars to the right (= delay)", minval = 1, maxval = 50, group = grpSwing)
+minGap = input.int(5, "Min bars between the two swings", minval = 2, group = grpSwing)
+maxGap = input.int(60, "Max bars between the two swings", minval = 5, maxval = 400, group = grpSwing)
+
+grpShow = "Drawing"
+showLines  = input.bool(true, "Line between the swings", group = grpShow)
+showSingle = input.bool(false, "Also mark RSI-only / OBV-only", group = grpShow)
+
+grpBot = "SignalBridge (optional)"
+toBridge = input.bool(false, "Send JSON alerts to the bridge", group = grpBot)
+secret   = input.string("", "Webhook secret", group = grpBot)
+srcName  = input.string("rsiobv", "Source name (as in config.json)", group = grpBot)
+atrMult  = input.float(0.5, "Stop: ATR beyond the swing", minval = 0.0, step = 0.1, group = grpBot)
+
+rsi = ta.rsi(close, rsiLen)
+obv = ta.obv          // cumulative, only the difference between two points means anything
+atr = ta.atr(14)
+
+pl = ta.pivotlow(low, left, right)
+ph = ta.pivothigh(high, left, right)
+
+// previous swing
+var float loPrice = na
+var float loRsi = na
+var float loObv = na
+var int   loBar = na
+var float hiPrice = na
+var float hiRsi = na
+var float hiObv = na
+var int   hiBar = na
+
+bull = false
+bear = false
+bullRsiOnly = false
+bullObvOnly = false
+bearRsiOnly = false
+bearObvOnly = false
+bullSwing = 0.0
+bearSwing = 0.0
+
+// isconfirmed matters: on the live candle a "pivot" can appear and vanish again with every tick
+if barstate.isconfirmed and not na(pl)
+    pivotBar = bar_index - right
+    pivotRsi = rsi[right]
+    pivotObv = obv[right]
+    gap = pivotBar - loBar
+    // no na check at first: in the first 14 bars RSI is empty and it came out as "OBV only"
+    if not na(loRsi) and not na(pivotRsi) and gap >= minGap and gap <= maxGap and pl < loPrice
+        rsiDiv = pivotRsi > loRsi
+        obvDiv = pivotObv > loObv
+        bull := rsiDiv and obvDiv
+        bullRsiOnly := rsiDiv and not obvDiv
+        bullObvOnly := obvDiv and not rsiDiv
+        if bull and showLines
+            line.new(loBar, loPrice, pivotBar, pl, color = color.green, width = 2)
+    bullSwing := pl
+    loPrice := pl
+    loRsi := pivotRsi
+    loObv := pivotObv
+    loBar := pivotBar
+
+if barstate.isconfirmed and not na(ph)
+    pivotBar = bar_index - right
+    pivotRsi = rsi[right]
+    pivotObv = obv[right]
+    gap = pivotBar - hiBar
+    if not na(hiRsi) and not na(pivotRsi) and gap >= minGap and gap <= maxGap and ph > hiPrice
+        rsiDiv = pivotRsi < hiRsi
+        obvDiv = pivotObv < hiObv
+        bear := rsiDiv and obvDiv
+        bearRsiOnly := rsiDiv and not obvDiv
+        bearObvOnly := obvDiv and not rsiDiv
+        if bear and showLines
+            line.new(hiBar, hiPrice, pivotBar, ph, color = color.red, width = 2)
+    bearSwing := ph
+    hiPrice := ph
+    hiRsi := pivotRsi
+    hiObv := pivotObv
+    hiBar := pivotBar
+
+// a wide candle can confirm a swing low and a swing high at once. don't trade that
+buy  = bull and not bear
+sell = bear and not bull
+
+// labels sit on the candle where the signal became known, not back on the swing.
+// plotting them with offset=-right looks great in backtests and is a lie
+// plotshape(bull, "Bullish", shape.triangleup, location.belowbar, color.green, offset = -right)
+plotshape(buy, "Buy", shape.triangleup, location.belowbar, color.green, size = size.small, text = "BUY")
+plotshape(sell, "Sell", shape.triangledown, location.abovebar, color.red, size = size.small, text = "SELL")
+plotshape(showSingle and bullRsiOnly, "RSI only (bull)", shape.circle, location.belowbar, color.new(color.green, 60))
+plotshape(showSingle and bullObvOnly, "OBV only (bull)", shape.diamond, location.belowbar, color.new(color.green, 60))
+plotshape(showSingle and bearRsiOnly, "RSI only (bear)", shape.circle, location.abovebar, color.new(color.red, 60))
+plotshape(showSingle and bearObvOnly, "OBV only (bear)", shape.diamond, location.abovebar, color.new(color.red, 60))
+
+alertcondition(buy, "Buy - bullish confluence", "{{ticker}}: RSI and OBV bullish divergence, close {{close}}")
+alertcondition(sell, "Sell - bearish confluence", "{{ticker}}: RSI and OBV bearish divergence, close {{close}}")
+
+// bridge wants the candle open time, and counts the close as open + timeframe.
+// a stock day is 6.5h not 24h, so count back from the real close or every alert looks like it came from the future
+openForBridge = time_close - timeframe.in_seconds() * 1000
+
+message(action, stop) =>
+    '{"secret":"' + secret + '","source":"' + srcName + '","symbol":"' + syminfo.ticker +
+     '","action":"' + action + '","timeframe":"' + timeframe.period +
+     '","bar_time":' + str.tostring(openForBridge) + ',"price":' + str.tostring(close, format.mintick) +
+     ',"sl":' + str.tostring(stop, format.mintick) + '}'
+
+if toBridge and buy
+    alert(message("buy", bullSwing - atr * atrMult), alert.freq_once_per_bar_close)
+if toBridge and sell
+    alert(message("sell", bearSwing + atr * atrMult), alert.freq_once_per_bar_close)
+
+if barstate.islastconfirmedhistory and not timeframe.isdaily
+    label.new(bar_index, high, "built and tested for the daily chart", style = label.style_label_down, color = color.orange)

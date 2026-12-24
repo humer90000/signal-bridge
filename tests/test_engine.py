@@ -449,3 +449,18 @@ def test_server_clock_stepping_back_does_not_revive_an_order(world):
     world.cycle(3)
     assert world.broker.opened == 0
     assert all(o["status"] in ("expired", "cancelled") for o in world.orders())
+
+
+def test_daily_stock_alert_becomes_an_order(tmp_path):
+    from signalbridge.models import parse_signal
+
+    w = World(tmp_path, broker=SimBroker(symbol="AAPL", price=345.0), strategy={
+        "symbol": "AAPL", "timeframe": 1440, "window_bars": 1, "required": [{"source": "rsiobv"}],
+        "max_signal_age_sec": 120})
+    w.cycle(2)
+    out = w.engine.on_signal(parse_signal({
+        "source": "rsiobv", "symbol": "AAPL", "action": "buy", "timeframe": "1D",
+        "bar_time": int((w.clock.now - 86400 - 3) * 1000), "price": 345.0, "sl": 337.0}))
+    assert out["status"] == "accepted", out
+    w.cycle(3)
+    assert w.broker.opened == 2

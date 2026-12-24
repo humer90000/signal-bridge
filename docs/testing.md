@@ -45,8 +45,16 @@ the db matched the terminal history.
 
 Server on Windows 11: 50, 200 and 500 alerts at the same moment, all answered.
 
+## Indicator
+
+`tests/test_pine_indicator.py` runs the .pine file in PineTS (needs node, see the top of the file)
+and compares it with the same rules written in Python. By hand it was also run on 50 large Nasdaq
+stocks, daily candles 2013-2018: same 553 signals both ways, nothing moved in 1484 runs on shortened
+history.
+
 ## Still to do
 
+* compile the indicator in TradingView, watch it on a live candle
 * real broker symbol specs (spread betting gold especially)
 * compile the Pine adapter, test real alerts from the indicators
 * try it on a real Windows VPS (tests already pass on Windows in CI)

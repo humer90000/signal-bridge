@@ -13,3 +13,5 @@ config/news.csv
 *.log
 sim-journal.json
 *.ex5
+node_modules/
+package-lock.json

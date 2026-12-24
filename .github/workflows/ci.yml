@@ -17,3 +17,9 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest --cov=signalbridge
+      # pine indicator tests, skipped when pinets is not there
+      - if: matrix.os == 'ubuntu-latest'
+        working-directory: tests/pine_harness
+        run: npm install --no-save pinets@0.13.2
+      - if: matrix.os == 'ubuntu-latest'
+        run: python -m pytest tests/test_pine_indicator.py -rs
