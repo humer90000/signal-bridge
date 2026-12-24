@@ -49,5 +49,6 @@ does not do yet. It was also only tried with one symbol at a time, not a hundred
 
 ## Not checked
 
-* it has not been compiled in TradingView yet, only run in PineTS
+* in TradingView it was only compiled and looked at on AAPL, TSLA and NFLX daily. No live candle close
+  watched yet and no alert sent from there (webhooks need a paid plan)
 * no claim that it makes money, it was not backtested for profit

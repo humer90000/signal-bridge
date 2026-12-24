@@ -54,7 +54,7 @@ history.
 
 ## Still to do
 
-* compile the indicator in TradingView, watch it on a live candle
+* watch the indicator on a live candle, send a real webhook alert from TradingView
 * real broker symbol specs (spread betting gold especially)
 * compile the Pine adapter, test real alerts from the indicators
 * try it on a real Windows VPS (tests already pass on Windows in CI)
