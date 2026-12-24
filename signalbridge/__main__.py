@@ -50,7 +50,9 @@ def send(args: argparse.Namespace) -> None:
                 "class": need.classes[0] if need.classes else "", "bar_time": bar_time,
                 "price": args.price, "sl": args.price - 5 if args.action == "buy" else args.price + 5}
         request = urllib.request.Request(base + "/webhook", json.dumps(body).encode(),
-                                         {"Content-Type": "application/json"})
+                                         {"Content-Type": "application/json",
+                                          # cloudflare answers 403 to the default Python-urllib one
+                                          "User-Agent": "signalbridge"})
         with urllib.request.urlopen(request, timeout=10) as response:
             print(need.source, response.read().decode())
 

@@ -220,7 +220,8 @@ def http_transport(url: str, token: str, timeout: float = 5.0) -> Callable[[str]
     def send(body: str) -> str:
         request = urllib.request.Request(url.rstrip("/") + "/api/v1/sync", body.encode(),
                                          {"Authorization": "Bearer " + token,
-                                          "Content-Type": "text/plain"})
+                                          "Content-Type": "text/plain",
+                                          "User-Agent": "signalbridge"})
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return response.read().decode()
