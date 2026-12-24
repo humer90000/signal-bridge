@@ -40,7 +40,10 @@ port behind a proxy if it faces the internet.
 ## On MT5
 
 MetaQuotes demo account, XAUUSD: orders filled with stops, flatten, emergency stop, server restart
-with open positions.
+with open positions, 60 copies of one alert (one entry), a second EA on the same account. Profit in
+the db matched the terminal history.
+
+Server on Windows 11: 50, 200 and 500 alerts at the same moment, all answered.
 
 ## Still to do
 
